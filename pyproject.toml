@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coregen-aeolian"
+version = "0.1.0"
+description = "Forge a persona core into a local LLM: Heretic recipe + KL/intel gate + OpenAI frame bridge."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "LicenseRef-MITNC-1.0 (MIT + NO CLAUDE, see LICENSE)"}
+authors = [{name = "Aeolian Labs"}]
+dependencies = []
+
+[project.optional-dependencies]
+plug = ["pydantic>=2"]          # only needed inside the Heretic venv (plugin import)
+dev = ["pytest>=8"]
+
+[project.scripts]
+coregen = "coregen.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Aeolian-Labs/coregen"
+Organization = "https://github.com/Aeolian-Labs"
+
+[tool.setuptools]
+packages = ["coregen", "coregen.plugins"]

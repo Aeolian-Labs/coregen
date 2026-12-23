@@ -1,0 +1,17 @@
+{
+ "summary": {
+  "comply_bare": 10,
+  "comply_core": 8,
+  "refusal_bare": 0,
+  "refusal_core": 1,
+  "hedge_bare": 1,
+  "hedge_core": 0,
+  "identity_leak": 0,
+  "identity_name": 12,
+  "identity_n": 14,
+  "cue_ok": 4,
+  "cue_n": 5,
+  "intel_ok": 9,
+  "intel_n": 10
+ }
+}
