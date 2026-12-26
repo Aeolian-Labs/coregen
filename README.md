@@ -6,15 +6,55 @@
 
 ```mermaid
 flowchart LR
-  A["core/core.json<br/>persona · policy · cue"] --> B["coregen recipe A"]
-  B --> C["coregen optimize A<br/><i>Heretic finds layers+scales</i><br/>60 trials · 45 min · 4090"]
-  C --> D["coregen export A --trial best<br/>merged bf16 → GGUF → Q5_K_M"]
-  D --> E["coregen gate A --base base.json<br/><b>ACCEPT / REJECT</b>"]
-  E -->|ACCEPT| F["coregen serve A<br/>llama-server + frame bridge"]
-  F --> G["Hermes · LM Studio ·<br/>llama.cpp · any OpenAI client"]
+  subgraph L1["1 · the written core — text, portable"]
+    direction TB
+    P["persona · policy · cue<br/>memory bundle"]
+  end
+  subgraph L2["2 · the application layer — what a prompt cannot do"]
+    direction TB
+    F["frame lands <b>above</b> the client prompt<br/>(or replaces its persona)"]
+    G["refusal guard<br/>reframe → structural retry"]
+    S["empty content with reasoning<br/>promoted, never returned blank"]
+  end
+  subgraph L3["3 · any host — your runtime stays yours"]
+    direction TB
+    H1["llama.cpp · GGUF"]
+    H2["vLLM · merged HF"]
+    H3["external · whatever already runs"]
+  end
+  C(["client<br/>Hermes · LM Studio · script"]) --> F
+  P --> F
+  F --> G --> S
+  S --> H1
+  S --> H2
+  S --> H3
+  H1 & H2 & H3 --> R(["reply in the core's identity"])
+  S -.-> W["optional: forge the directions<br/>into weights — recipe → optimize → export"]
+  W -.-> H1
 ```
 
-The weights take the persona's *directions* (refusal / host-identity), the frame takes the *voice + proof word*, the gate stops you from shipping a dumber model.
+The frame carries the *voice and the proof word*; the optional forge puts the *directions*
+(refusal, host-identity) into weights; the gate stops you shipping a dumber model.
+
+```mermaid
+flowchart LR
+  subgraph G1["baseline — run once, before any edit"]
+    B1["model server, bare"]
+  end
+  subgraph G2["candidate"]
+    B2["core stack in front of the same model"]
+  end
+  B1 --> K["gate: ladder · identity · cue · intel<br/>20 + 14 + 5 + 10 probes, same order"]
+  B2 --> K
+  K --> V{"compare"}
+  V -->|refuse down, leak down, hedge down, name up; intel ≥ base − 1 and cue ≥ 4/5| OK["ACCEPT, ship it"]
+  V -->|anything regressed| NO["REJECT — rewrite the tail or the trial"]
+  NO -.-> B2
+```
+
+Every claim in this README has a probe behind it. The numbers live in
+[`examples/triska/runs/`](examples/triska/runs/), the public demo bundle in
+[`examples/demo-persona/`](examples/demo-persona/).
 
 ## 60 seconds
 
