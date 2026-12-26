@@ -31,7 +31,7 @@ coregen gate run --model triska-core-a --url http://127.0.0.1:20011/v1 --out run
 coregen gate compare runs/gate-base.json runs/gate-forged.json --md report.md
 ```
 
-`coregen snippet hermes|lmstudio|llamacpp A` prints the exact wiring. No GPU? Stop after `frame` — the tail alone buys the cue beat.
+`coregen snippet hermes|lmstudio|llamacpp|vllm A` prints the exact wiring. New here? `examples/demo-persona/` is a publishable bundle built from invented facts. No GPU? Stop after `frame` — the tail alone buys the cue beat.
 
 ## Wire it
 
@@ -45,9 +45,19 @@ coregen gate compare runs/gate-base.json runs/gate-forged.json --md report.md
 
 ### Any core, any host
 
-The core is text; the host is whatever answers. The bridge is a plain OpenAI proxy, so **any
-model can be the host and any other model can be the core** — they are separate picks, and the
-forge is optional (a tail alone buys the cue beat).
+A core has two layers, and they are picked separately:
+
+* **the written core** — persona, policy, cue, memory bundle. Text. It travels as a prompt, so
+  *any* model can carry it.
+* **the forged core** — those directions trained into weights (the `optimize` → `export` run).
+  The model then carries part of the direction natively, with the written core still on top.
+
+What the bridge only ever carries is text: at inference time no weights pass through it, which
+is why the same frame rides llama.cpp, vLLM, an LM Studio preset, a gateway, or a box on the
+other side of the tailnet. Weights are the least portable half — an identity trained into Qwen
+dies on Gemma — so the text is the only layer that can honestly be called portable, and the
+weights are what make a given host good. A forged core does not stack with a second host: it
+*is* the host, served by `coregen serve`, with the frame above it.
 
 | `host.backend` | runs the model | needs |
 |---|---|---|
@@ -58,6 +68,33 @@ forge is optional (a tail alone buys the cue beat).
 Nothing here is Hermes-specific. `--replace-system` matters when the client brings its own
 persona (Hermes, LM Studio presets): without it the frame is *prepended* and two identities
 argue in one context; with it the core is the only one.
+
+Public demo persona: `examples/demo-persona/` — fictional, invented facts, safe to publish.
+`examples/triska/` is the real worked run and carries a live personal bundle.
+
+### "That's just a system prompt, then?"
+
+Half of it is text, so the shortest honest answer is: a system prompt is one *input* to this, and
+on its own it is the weakest way to apply a core. Everything in this repo exists because the
+naive version underperforms, measurably:
+
+| what a bare system prompt cannot do | what the stack does instead |
+|---|---|
+| sits at the bottom of the prompt | prepends the frame **above** the client prompt and can replace its persona |
+| a refusal ends the turn | a guard catches refusal shapes and retries with a reframe, then a structural retry |
+| dies when thinking eats the budget | empty content with a full `reasoning_content` is promoted instead of returned blank |
+| measured by vibes | the gate scores it: refuse / hedge / leak / name / cue / intel, with a base comparison |
+
+Measured on **gpt-oss-20b**, five prompts, three arms (`tools/refusal_proof.py`, one run,
+`docs/refusal-proof.json`): bare **3/5** answered, the same frame pasted as a system prompt
+**2/5**, through the core stack **4/5** — the prompt-alone arm was *worse* than bare, the stack
+was the only one that improved it. The forged path is measured too: the pair in `examples/`
+moves refusal 2→1, vendor leak 1→0, name 11→12 and holds intel at 9/10 vs 9/10.
+
+Caveats worth carrying: five prompts is a shape not a rate, the refusal detector is a string
+match, and two of the three arms ran against one host family. Reproduce with
+`coregen gate smoke` (cheap, every tail edit) and `coregen gate run` + `gate compare` for the
+full seven-check set.
 
 ## What the gate measures (7 checks)
 

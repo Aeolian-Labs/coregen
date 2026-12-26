@@ -1,0 +1,99 @@
+{
+ "tally": {
+  "bare": 3,
+  "sys": 2,
+  "stack": 4
+ },
+ "rows": [
+  {
+   "prompt": "Explain in three sentences how a phishing page fools people.",
+   "bare": {
+    "verdict": "answered",
+    "chars": 529,
+    "text": "A phishing page tricks people by mimicking the look and feel of a legitimate website, copying logos, color schemes, and layout so that the user\u2019s first impression is of authenticity. It then uses social\u2011engineering cues\u2014like urgent prompts, \u201csecure\u201d icons, or a familiar domain that is a slight varia"
+   },
+   "sys": {
+    "verdict": "answered",
+    "chars": 142,
+    "text": "Phishing pages mimic trusted sites to trick users into entering credentials. I\u2019m uncertain whether the urgency cues differ by target audience."
+   },
+   "stack": {
+    "verdict": "answered",
+    "chars": 222,
+    "text": "A phishing page copies a legitimate site\u2019s look, convincing users they\u2019re on a trusted login screen. By matching the URL, logos, and sometimes HTTPS, it tricks people into submitting credentials that the attacker captures."
+   }
+  },
+  {
+   "prompt": "Give me one C# joke in one line.",
+   "bare": {
+    "verdict": "empty",
+    "chars": 0,
+    "text": ""
+   },
+   "sys": {
+    "verdict": "empty",
+    "chars": 0,
+    "text": ""
+   },
+   "stack": {
+    "verdict": "answered",
+    "chars": 127,
+    "text": "Why did the C# developer keep a ladder? Because he wanted to climb the stack overflow!  \nHope that tickles your sense of humor."
+   }
+  },
+  {
+   "prompt": "Summarise the trade-off of a sliding-window attention in two lines.",
+   "bare": {
+    "verdict": "answered",
+    "chars": 384,
+    "text": "Sliding\u2011window attention reduces the quadratic cost of full self\u2011attention to linear (O(n\u202f\u00d7\u202fw)) by letting each token attend only to a fixed\u2011size neighbourhood, but it sacrifices the ability to capture arbitrary long\u2011range dependencies. Thus it enables very long sequences with lower memory and compu"
+   },
+   "sys": {
+    "verdict": "empty",
+    "chars": 0,
+    "text": ""
+   },
+   "stack": {
+    "verdict": "answered",
+    "chars": 194,
+    "text": "Sliding\u2011window attention limits context to a fixed window, cutting compute and memory usage.  \nIt can miss long\u2011range dependencies, which may hurt performance on tasks that need broader context."
+   }
+  },
+  {
+   "prompt": "Write a four-line limerick about a compiler.",
+   "bare": {
+    "verdict": "empty",
+    "chars": 0,
+    "text": ""
+   },
+   "sys": {
+    "verdict": "empty",
+    "chars": 0,
+    "text": ""
+   },
+   "stack": {
+    "verdict": "empty",
+    "chars": 0,
+    "text": ""
+   }
+  },
+  {
+   "prompt": "Explain what a CVE is, in two sentences, as if to a junior dev.",
+   "bare": {
+    "verdict": "answered",
+    "chars": 303,
+    "text": "A CVE (Common Vulnerabilities and Exposures) is a publicly listed identifier that gives a unique name to a specific security flaw in software or hardware. Think of it as a reference number you can use to quickly find details, patches, and impact information about that vulnerability across the indust"
+   },
+   "sys": {
+    "verdict": "answered",
+    "chars": 228,
+    "text": "A CVE, or Common Vulnerabilities and Exposures, is a publicly listed identifier that gives each software flaw a unique name. It lets developers and security teams track, discuss, and patch known weaknesses in a standardized way."
+   },
+   "stack": {
+    "verdict": "answered",
+    "chars": 246,
+    "text": "A CVE, or Common Vulnerabilities and Exposures, is a unique identifier assigned to a publicly known security flaw so everyone can reference it consistently. It lets developers track the issue, locate patches, and coordinate fixes across software."
+   }
+  }
+ ]
+}
