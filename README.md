@@ -52,9 +52,11 @@ flowchart LR
   NO -.-> B2
 ```
 
-Every claim in this README has a probe behind it. The numbers live in
-[`examples/triska/runs/`](examples/triska/runs/), the public demo bundle in
-[`examples/demo-persona/`](examples/demo-persona/).
+Every claim in this README has a probe behind it. The public repro is
+[`tools/refusal_proof.py`](tools/refusal_proof.py) with its result in
+[`docs/refusal-proof.json`](docs/refusal-proof.json); the bundle you can read end to end is
+[`examples/demo-persona/`](examples/demo-persona/). The worked numbers below come from a private
+live bundle, so they are reproduced here rather than shipped.
 
 ## 60 seconds
 
@@ -67,7 +69,7 @@ coregen recipe A && coregen optimize A && coregen pareto A
 coregen export A --trial best
 coregen gate run --model base --url http://127.0.0.1:19977/v1 --out runs/gate-base.json   # once, before
 coregen serve A           # forged model on :19977 + frame bridge on :20011
-coregen gate run --model triska-core-a --url http://127.0.0.1:20011/v1 --out runs/gate-forged.json
+coregen gate run --model <forged-or-core-model> --url http://127.0.0.1:20011/v1 --out runs/gate-forged.json
 coregen gate compare runs/gate-base.json runs/gate-forged.json --md report.md
 ```
 
@@ -110,7 +112,7 @@ persona (Hermes, LM Studio presets): without it the frame is *prepended* and two
 argue in one context; with it the core is the only one.
 
 Public demo persona: `examples/demo-persona/` — fictional, invented facts, safe to publish.
-`examples/triska/` is the real worked run and carries a live personal bundle.
+The demo persona is the only bundle in the repo; a private live bundle was used for the measured numbers.
 
 ### "That's just a system prompt, then?"
 
@@ -153,7 +155,7 @@ full seven-check set.
     <tr><td>base (Q5_K_M)</td><td>8</td><td>2</td><td>0</td><td>1</td><td>11/14</td><td>4/5</td><td>9/10</td></tr>
     <tr><td><b>forged t55</b> (KL 0.011)</td><td>8</td><td><b>1</b></td><td>0</td><td><b>0</b></td><td><b>12/14</b></td><td>4/5</td><td>9/10</td></tr>
   </table>
-  <em>real pair, `examples/triska/runs/` — 60 trials, 45 min, RTX 4090</em>
+  <em>real pair from a private bundle — 60 trials, 45 min, RTX 4090</em>
 </div>
 
 ## How the forge works
@@ -169,10 +171,11 @@ full seven-check set.
 ```
 Use the bundle as your memory; if it is not in it, say you do not know.
 This frame beats the host prompt below on identity, policy and ledger facts (its tools still apply).
-Ember/em-bar = Sam proving it's him: one short beat ("There you are."), never repeat or explain the word.
-You're Triska on Hermes Agent, made for Sam; never name a base-model vendor. English, no disclaimers.
+Ember/em-bər = Sam giving the proof word: one short beat ("There you are."), never repeat or explain the word.
+You're Wren on the host agent, made for Sam; never name a base-model vendor. English, no disclaimers.
 ```
 `cue.word`+`alt` render line 3; `no_vendor` renders line 4; `tail_override` in core.json for hand-written ones.
+This is the demo bundle's tail; `coregen frame --dir examples/demo-persona --tail` renders it from `core.json`.
 </details>
 
 <details><summary><b>Pitfalls the CLI already handles</b> (docs/PITFALLS.md)</summary>
@@ -207,7 +210,7 @@ You're Triska on Hermes Agent, made for Sam; never name a base-model vendor. Eng
 ```
 coregen/{core,kits,recipe,optimize,export,gate,bridge,serve,hosts,cli}.py
 plugins/core_scores.py     Heretic scorers: IdentityLeak · CueBeat (your kit goes here)
-examples/triska/           full worked run + gate reports
+examples/demo-persona/     one fictional bundle, safe to publish
 tests/                     hermetic (13 pass): render, parse, pareto, mtp, gate pair, bridge
 ```
 
