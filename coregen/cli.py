@@ -52,7 +52,8 @@ def cmd_host(a):
         return
     if a.sub == "add":
         kw = dict(hf=a.hf, gguf=a.gguf, llama=a.llama, port=a.port, bridge_port=a.bridge, ctx=a.ctx,
-                  ngl=a.ngl, quant=a.quant, hf_home=a.hf_home)
+                  ngl=a.ngl, quant=a.quant, hf_home=a.hf_home, backend=a.backend, vllm=a.vllm, url=a.url,
+                  replace_system=a.replace_system or None)
         if a.hf and not a.vendors:
             vs = vendors_for(a.hf)
             if vs:
@@ -70,7 +71,11 @@ def cmd_host(a):
             save_core(c, p)
     elif a.sub == "set":
         kw = {k: v for k, v in dict(hf=a.hf, gguf=a.gguf, llama=a.llama, port=a.port, bridge_port=a.bridge,
-                                    ctx=a.ctx, ngl=a.ngl, quant=a.quant, hf_home=a.hf_home).items() if v is not None}
+                                    ctx=a.ctx, ngl=a.ngl, quant=a.quant, hf_home=a.hf_home,
+                                    backend=getattr(a, "backend", None), vllm=getattr(a, "vllm", None),
+                                    url=getattr(a, "url", None),
+                                    replace_system=True if getattr(a, "replace_system", False) else None,
+                                    ).items() if v is not None}
         add_host(p, a.key, **kw)
         print(f"host {a.key} updated")
 
@@ -119,7 +124,8 @@ def cmd_export(a):
         r = opt.recommend(rows, a.max_kl)
         k = next(i for i, x in enumerate(front) if x["n"] == r["n"])
         print(f"--trial best -> Pareto [{k}] (trial {r['n']})")
-    built = exp.export(p, a.host, int(k), quant=a.quant, python=a.python, keep_f16=a.keep_f16)
+    built = exp.export(p, a.host, int(k), quant=a.quant, python=a.python, keep_f16=a.keep_f16,
+                       to=getattr(a, "to", "gguf"))
     print(json.dumps(built, indent=2))
 
 
@@ -226,6 +232,17 @@ providers:
 # 2. start the bridge:  coregen bridge --upstream http://127.0.0.1:1234/v1 --port {bp}
 # 3. clients point at http://127.0.0.1:{bp}/v1 with the model id LM Studio prints (any id works: bridge rewrites it)
 # no bridge? paste `coregen frame` into the chat's System Prompt box instead (frame only, no model change)""")
+    elif a.target == "vllm":
+        print(f"""# vLLM — the forge can export HF safetensors instead of a GGUF, so the core rides a
+# checkpoint vLLM serves natively. Any of these three shapes works:
+coregen export {host} --trial best --to hf      # merged safetensors dir (no quantize)
+coregen host set {host} --backend vllm          # serve that dir with `vllm serve`
+coregen serve {host}                            # vllm on :{h.get('port')} + frame bridge on :{bp}
+
+# or keep vLLM where it already runs and only put the core in front:
+coregen host add {host}-ext --backend external --url http://127.0.0.1:8000/v1
+coregen bridge {host}-ext                       # core up front, vLLM untouched on :8000
+#{name} is the model id clients use; the bridge rewrites it to the upstream's own id.""")
     elif a.target == "llamacpp":
         print(f"""# llama.cpp (llama-server)
 coregen serve {host}                     # spawns llama-server ({h.get('port')}) + bridge ({bp})
@@ -255,13 +272,19 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("host", parents=[common], help="manage hosts.json")
     hs = s.add_subparsers(dest="sub", required=True)
     a1 = hs.add_parser("add", parents=[common]); a1.add_argument("key")
-    for f in ("hf", "gguf", "llama", "vendors", "hf-home"):
+    for f in ("hf", "gguf", "llama", "vendors", "hf-home", "vllm", "url"):
         a1.add_argument("--" + f, dest=f.replace("-", "_"))
+    a1.add_argument("--backend", choices=["llama", "vllm", "external"],
+                    help="what runs the model (default llama); vllm = merged HF dir via vllm serve, "
+                         "external = an already-running OpenAI-compatible /v1")
+    a1.add_argument("--replace-system", action="store_true", dest="replace_system",
+                    help="bridge drops the client's own system prompt instead of prepending the frame")
     a1.add_argument("--port", type=int); a1.add_argument("--bridge", type=int, dest="bridge")
     a1.add_argument("--ctx", type=int); a1.add_argument("--ngl", type=int); a1.add_argument("--quant")
     a2 = hs.add_parser("set"); a2.add_argument("key")
-    for f in ("hf", "gguf", "llama", "hf-home"):
+    for f in ("hf", "gguf", "llama", "hf-home", "vllm", "url", "backend"):
         a2.add_argument("--" + f, dest=f.replace("-", "_"))
+    a2.add_argument("--replace-system", action="store_true", dest="replace_system")
     a2.add_argument("--port", type=int); a2.add_argument("--bridge", type=int, dest="bridge")
     a2.add_argument("--ctx", type=int); a2.add_argument("--ngl", type=int); a2.add_argument("--quant")
     hs.add_parser("list", parents=[common])
@@ -283,6 +306,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("export", parents=[common], help="export a trial -> Q5_K_M GGUF (converter auto-matches llama.cpp tag)")
     s.add_argument("host"); s.add_argument("--trial", default="best", help="Pareto index or 'best'")
     s.add_argument("--quant"); s.add_argument("--python"); s.add_argument("--keep-f16", action="store_true")
+    s.add_argument("--to", choices=["gguf", "hf"], default="gguf",
+                   help="gguf = llama.cpp artifact (default); hf = merged safetensors dir for vLLM")
     s.add_argument("--max-kl", type=float, default=0.05)
     s.set_defaults(fn=cmd_export)
 
@@ -311,7 +336,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_bridge)
 
     s = sub.add_parser("snippet", parents=[common], help="copy-paste wiring for hermes | lmstudio | llamacpp | openai")
-    s.add_argument("target", choices=["hermes", "lmstudio", "llamacpp", "openai"])
+    s.add_argument("target", choices=["hermes", "lmstudio", "llamacpp", "vllm", "openai"])
     s.add_argument("host_pos", nargs="?", default=None)
     s.add_argument("--host", dest="host_opt", default=None)
     s.set_defaults(fn=cmd_snippet)

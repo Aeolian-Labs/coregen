@@ -40,7 +40,24 @@ coregen gate compare runs/gate-base.json runs/gate-forged.json --md report.md
 | **Hermes Agent** | `coregen bridge A` → add provider `base_url: http://127.0.0.1:20011/v1, api_mode: chat_completions` → pick it. (`coregen snippet hermes A`) |
 | **LM Studio** | load model, server :1234 → `coregen bridge --upstream http://127.0.0.1:1234/v1` → clients use :20011. Or paste `coregen frame` into the chat's System Prompt (frame only). |
 | **llama.cpp** | `coregen serve A` (spawns `llama-server -c 8192 -ngl 99 --jinja` + bridge) `coregen snippet llamacpp A` shows the bare command. |
+| **vLLM** | `coregen export A --trial best --to hf` → `host set A --backend vllm` → `coregen serve A`. Or leave vLLM where it runs and only put the core in front: `host add A --backend external --url http://127.0.0.1:8000/v1` + `coregen bridge A`. |
 | **anything OpenAI** | `base_url http://127.0.0.1:20011/v1`, model id from `/v1/models`. |
+
+### Any core, any host
+
+The core is text; the host is whatever answers. The bridge is a plain OpenAI proxy, so **any
+model can be the host and any other model can be the core** — they are separate picks, and the
+forge is optional (a tail alone buys the cue beat).
+
+| `host.backend` | runs the model | needs |
+|---|---|---|
+| `llama` (default) | `llama-server` on a GGUF | `--gguf`, `--llama` |
+| `vllm` | `vllm serve` on a merged HF dir (`export --to hf`) | `--hf` |
+| `external` | nothing — the model already runs somewhere else | `--url` |
+
+Nothing here is Hermes-specific. `--replace-system` matters when the client brings its own
+persona (Hermes, LM Studio presets): without it the frame is *prepended* and two identities
+argue in one context; with it the core is the only one.
 
 ## What the gate measures (7 checks)
 

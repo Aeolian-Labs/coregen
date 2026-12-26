@@ -146,7 +146,9 @@ def sha256(path: Path) -> str:
 
 
 def export(project: Path, host: str, trial_k: int | None, quant: str | None, python: str | None,
-           keep_f16: bool = False, pareto_index: bool = True) -> dict:
+           keep_f16: bool = False, pareto_index: bool = True, to: str = "gguf") -> dict:
+    if to not in ("gguf", "hf"):
+        raise SystemExit(f"--to must be gguf or hf, got {to!r}")
     core_h = get_host(project, host)
     p = recipe_paths(project, host)
     if trial_k is None:
@@ -177,6 +179,17 @@ def export(project: Path, host: str, trial_k: int | None, quant: str | None, pyt
     n = stage_mtp(merged, snap)
     if n:
         print(f"* staged {n} mtp tensors from {snap}", file=sys.stderr)
+    if to == "hf":
+        # vLLM path: the merged safetensors directory IS the artifact. No converter tag, no
+        # quantize, and the directory must survive (llama export deletes it again).
+        digest = sha256(merged / "model.safetensors.index.json")
+        hosts = load_hosts(project)
+        hosts.setdefault(host, {})["built"] = {"path": str(merged), "trial": trial_no,
+                                               "pareto_index": trial_k, "format": "hf",
+                                               "sha256": digest, "mtp": n}
+        save_hosts(project, hosts)
+        print(f"* HF artifact: {merged} (serve with backend=vllm)", file=sys.stderr)
+        return hosts[host]["built"]
     tag = llama_version(core_h["llama"])
     conv = converter_dir(tag)
     py = python or (str(Path(heretic_bin()).parent / "python") if (Path(heretic_bin()).parent / "python").exists() else sys.executable)

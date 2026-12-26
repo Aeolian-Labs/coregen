@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coregen-aeolian"
-version = "0.1.0"
+version = "0.2.0"
 description = "Forge a persona core into a local LLM: Heretic recipe + KL/intel gate + OpenAI frame bridge."
 readme = "README.md"
 requires-python = ">=3.10"

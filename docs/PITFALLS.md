@@ -15,3 +15,18 @@
 | export OOM while llama-server runs | both want VRAM | `systemctl stop` / stop your server, or use `coregen serve` (it owns the port) |
 | `--exclude a b c` in `hf download` grabs only a gif | flag eats the rest as filenames | use `snapshot_download(allow_patterns=…)` |
 | old prompt in gate JSON | tail changed after the run | re-run `gate run`; always compare same-tail pairs (`base-final` vs `forged`) |
+
+## Reasoning-only replies (hosts that ignore the thinking switch)
+
+gpt-oss and anything driven by `reasoning_effort` rather than `chat_template_kwargs` ignores the
+bridge's `enable_thinking: false`. With a small `max_tokens` the whole answer is spent inside
+`reasoning_content` and `content` returns empty. The bridge now substitutes the reasoning and
+sets `content_source: reasoning_content` instead of handing back a blank turn — treat such a
+reply as provisional, it is thought, not finished prose.
+
+## Two identities in one context
+
+`bridge` prepends the frame to the client's system message by design, so a client that already
+carries a persona (Hermes, an LM Studio preset) ends up with both and says so out loud. Use
+`--replace-system` (or `host set KEY --replace-system` — pass it as a bool flag via config) when
+the core should be the only identity.
